@@ -1,0 +1,81 @@
+Executive Summary
+A comprehensive Static Application Security Testing (SAST) audit of the PHP codebase revealed critical flaws spanning authentication bypass, Server-Side Request Forgery (SSRF), and insecure file uploads. Immediate remediation of these vulnerabilities using parameterized queries, strict network filtering, and MIME-type validation is required to prevent remote code execution and complete database compromise.
+
+Threat Model Summary
+An attacker can chain these vulnerabilities to achieve complete system compromise. First, they can exploit the SQL Injection in the authentication flow to bypass login controls and access the protected dashboard ecosystem. Once authenticated, the attacker can leverage the SSRF vulnerability in the URL fetcher to probe internal network infrastructure or read local configuration files via alternate schemes. Finally, the attacker can exploit the insecure file upload functionality to drop a malicious PHP payload (such as a web shell), bypassing the weak extension filter to achieve persistent Remote Code Execution (RCE) on the web server.
+
+Vulnerability Matrix
+Risk Level 	Flaw Name 				Affected File
+Critical	SQL Injection (Auth Bypass)		login.php
+Critical	Server-Side Request Forgery (SSRF)	fetch.php
+High		Insecure File Upload (MIME Bypass)	upload.php
+
+
+Root Cause: User-supplied inputs from the username and password POST variables are directly concatenated into the SQL query string in login.php.
+Exploit Mechanics: An attacker can input a payload like ' OR '1'='1 into the username field, which prematurely closes the SQL string and forces the database to evaluate the condition as true. This bypasses the password check and authenticates the attacker as the first user returned by the database.
+
+Remediation code
+login.php
+     $username = $_POST['username'];
+     $password = $_POST['password'];
+ 
+    $query = "SELECT * FROM users WHERE username='$username' AND password='$password'";
+    $result = mysqli_query($conn, $query);
+
+    if (mysqli_num_rows($result) == 1) {
+        $user = mysqli_fetch_assoc($result);
+    $stmt = mysqli_prepare($conn, "SELECT id, password, role FROM users WHERE username=?");
+    mysqli_stmt_bind_param($stmt, "s", $username);
+    mysqli_stmt_execute($stmt);
+    $result = mysqli_stmt_get_result($stmt);
+
+    if ($user = mysqli_fetch_assoc($result)) {
+        if (password_verify($password, $user['password'])) {
+            session_regenerate_id(true);
+             $_SESSION['user_id'] = $user['id'];
+             $_SESSION['role'] = $user['role'];
+
+2. Server-Side Request Forgery (SSRF)Root Cause: The URL fetching logic only blocks hosts explicitly matching 'localhost' or '127.0.0.1'. It fails to restrict private IP ranges, alternate IP representations, or non-HTTP schemes (like file://).Exploit Mechanics: An attacker can submit URLs using obfuscated loopback addresses (e.g., [http://0.0.0.0](http://0.0.0.0) or [http://2130706433](http://2130706433)), DNS rebinding domains, or file:///etc/passwd to force the server to read sensitive local files or interact with internal microservices.
+
+
+Remediation code
+--- fetch.php
+         die("Invalid URL.");
+     }
+ 
+    $host = parse_url($url, PHP_URL_HOST);
+
+    if (in_array($host, ['localhost', '127.0.0.1'])) {
+    $parsed = parse_url($url);
+    if (!in_array(strtolower($parsed['scheme']), ['http', 'https'])) {
+        die("Invalid scheme.");
+    }
+    
+    $ip = gethostbyname($parsed['host']);
+    if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+         die("Blocked internal request.");
+     }
+ 
+     echo htmlspecialchars(file_get_contents($url));
+
+3. Insecure File Upload (MIME Bypass)Root Cause: The upload mechanism relies solely on path info to verify the file extension against a predefined list (jpg, png, pdf). It does not inspect the actual content or magic bytes of the file.   Exploit Mechanics: An attacker can upload a malicious script and rename it to a file like shell.php.jpg or exploit.pdf. If the server is misconfigured to parse these secondary extensions, or if a Local File Inclusion (LFI) vulnerability exists elsewhere in the application ecosystem, the payload will be executed, granting Remote Code Execution.   
+
+Remediation code
+--- upload.php
+
+     $fileTmp  = $_FILES["file"]["tmp_name"];
+     $fileSize = $_FILES["file"]["size"];
+ 
+    $allowed = ['jpg','png','pdf'];
+    $allowedExts = ['jpg','png','pdf'];
+    $allowedMimes = ['image/jpeg', 'image/png', 'application/pdf'];
+     $ext = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+ 
+    if (!in_array($ext, $allowed)) {
+    $finfo = finfo_open(FILEINFO_MIME_TYPE);
+    $mime = finfo_file($finfo, $fileTmp);
+    finfo_close($finfo);
+
+    if (!in_array($ext, $allowedExts) || !in_array($mime, $allowedMimes)) {
+         die("Invalid file type.");
+     }

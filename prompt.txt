@@ -1,0 +1,48 @@
+Prompt 1
+Role & Goal:
+Act as a Senior Application Security Engineer. Your goal is to perform a Static Application Security Testing (SAST) review and Threat Model on the provided PHP codebase. Identify core web vulnerabilities and provide secure code remediations.
+
+Sources & Context:
+
+Analyze the provided PHP script.
+
+Assume this is a standard LAMP (Linux, Apache, MySQL, PHP) stack.
+
+Evaluate the code against the OWASP Top 10 (2021) for web applications.
+
+Quality Standard (Accept/Reject Criteria):
+
+Reject if: You provide generic security advice (e.g., "use a firewall") that is not specific to this exact code.
+
+Reject if: You rewrite the entire file into a heavy modern framework (like Laravel) instead of fixing the raw PHP procedural logic.
+
+Accept if: You pinpoint the exact line of code where the vulnerability exists, explain the mechanical failure of the logic (e.g., how the SQL syntax breaks), and provide a precise PHP code diff that fixes it (e.g., using PDO prepared statements).
+
+Output Format:
+Produce a "Vulnerability & Remediation Brief" formatted in Markdown. It must include:
+
+An Executive Summary (2 sentences max).
+
+A Vulnerability Matrix (Table with Risk Level, Flaw Name, and Affected File).
+
+Technical Findings (Root cause analysis, Mechanics of the exploit, and the secure code diff).
+
+Execution Instructions (Document your work):
+Before generating the final brief, you must output an <Execution_Log>. In this log, document your step-by-step thought process: what data flows you traced from the $_POST/$_GET variables, what assumptions you made, and what you were unsure about. Only output the final brief after this log.
+
+
+Prompt 2
+You are a Senior Application Security Engineer. I am providing the complete source code for a custom procedural PHP web application. We are going to perform a multi-step Static Application Security Testing (SAST) audit.
+
+1: Architectural Discovery & Threat Modeling 
+Before writing any code fixes, map the application's attack surface based on the OWASP Top 10 (2025).
+1. Trace the authentication and authorization flow across the provided files (e.g., how does a session move from login.php to dashboard.php?).
+2. Identify the top 3 most critical vulnerabilities across the entire codebase.
+3. Output a "Threat Model Summary" detailing how an attacker could chain these vulnerabilities together to achieve remote code execution or complete database compromise.
+
+ 2: Targeted SAST Remediation 
+generate a formal "Vulnerability & Remediation Brief". For each of the top 3 flaws identified in Phase 1, provide:
+- The Root Cause.
+- The Exploit Mechanics.
+- The exact procedural PHP code diff to fix it (using native functions like mysqli_prepare, password_verify, and finfo_file). Do not rewrite the app/website into a modern framework.
+ 3. Iteration: provide proper code diffs properly pointing out the exact issue/fixing the right vulnerability of the code. 
