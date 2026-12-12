@@ -1,0 +1,17 @@
+Source Extract: AI Data Privacy & Tool Vetting (2026 Guide)
+
+Protecting Your Data When Using AI Tools (Chapter 2, p. 3)
+- Check the privacy policy before pasting client data. ChatGPT, Claude and Gemini all offer an option to disable training data use in settings. Enable this immediately.
+- Never paste raw client data into a free-tier AI tool. Free tiers typically carry weaker data protections. For client work, the paid plan is a business expense.
+- Anonymize before you paste. Replace client names, company names and figures with placeholders. Reverse them afterward. This takes 60 seconds and protects you legally.
+- Check your contracts for AI clauses. An increasing number of client contracts explicitly restrict AI tool usage. Violating them, even unknowingly, can void your contract.
+
+Evaluating New AI Tools Before You Commit (Chapter 2, p. 3)
+1. Can I export my work? If there is no export option, your work is held hostage if the company closes or changes pricing.
+2. What is the business model? A free tool with no obvious revenue source is monetizing something, typically your data.
+3. How long has it been operating? Tools under 12 months old carry high discontinuation risk.
+4. What does the privacy policy say about your inputs? Look for clauses about training data, data retention and third-party sharing.
+5. Is there an honest track record? Read reviews on G2, Capterra or Reddit that mention limitations and failures, not just the tool's own testimonials.
+
+Audit Cadence: AI Tool Usage (Section E, p. 13)
+Review Section E every quarter as AI tool terms change frequently.
